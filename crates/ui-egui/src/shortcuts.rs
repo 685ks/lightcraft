@@ -808,6 +808,47 @@ mod tests {
     }
 
     #[test]
+    fn classic_panel_toggles_hide_and_bring_back_the_panels() {
+        use crate::state::RightPanel;
+        let mut h = library();
+        h.app.ui.right = RightPanel::Info;
+        h.app.ui.left_panel = true;
+        h.app.ui.filmstrip = true;
+        h.app.ui.filter_bar = true;
+        let panels = |h: &crate::headless::Headless| (h.app.ui.left_panel, h.app.ui.right, h.app.ui.filmstrip, h.app.ui.filter_bar);
+        let run = |h: &mut crate::headless::Headless, id: &str| {
+            let r = h.request("command", json!({"id": id}), std::time::Duration::from_secs(20));
+            assert_eq!(r["ok"], true, "{r}");
+        };
+        // Side Panels: both side panels, and back as they were
+        run(&mut h, "view.sidePanels");
+        assert_eq!(panels(&h), (false, RightPanel::None, true, true));
+        run(&mut h, "view.sidePanels");
+        assert_eq!(panels(&h), (true, RightPanel::Info, true, true));
+        // All Panels: everything, and back
+        run(&mut h, "view.allPanels");
+        assert_eq!(panels(&h), (false, RightPanel::None, false, false));
+        run(&mut h, "view.allPanels");
+        assert_eq!(panels(&h), (true, RightPanel::Info, true, true));
+        // F8: the right panel alone; then Side Panels hides the left one, and brings both back
+        key(&mut h, "F8", false);
+        assert_eq!(panels(&h), (true, RightPanel::None, true, true));
+        run(&mut h, "view.sidePanels");
+        assert_eq!(panels(&h), (false, RightPanel::None, true, true));
+        run(&mut h, "view.sidePanels");
+        assert_eq!(panels(&h), (true, RightPanel::Info, true, true));
+        // nothing remembered: the key opens its panel
+        h.app.ui.right = RightPanel::None;
+        h.app.ui.hidden_panels = None;
+        key(&mut h, "F8", false);
+        assert_eq!(h.app.ui.right, RightPanel::Edit);
+        assert!(h.app.ui.hidden_panels.is_none());
+        // Tab stays keyboard navigation
+        key(&mut h, "Tab", false);
+        assert_eq!(panels(&h), (true, RightPanel::Edit, true, true));
+    }
+
+    #[test]
     fn shift_culling_keys_advance_exactly_once() {
         use lightcraft_catalog::{ColorLabel, Flag, PhotoId};
         for auto in [false, true] {

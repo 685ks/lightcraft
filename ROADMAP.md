@@ -114,6 +114,9 @@ Ranked toward beta; detail in [docs/roadmap.md](docs/roadmap.md), gaps in [docs/
 
 ## Progress log
 
+- 2026-12-27: Lightroom Classic's panel toggles: F8 hides and shows the right panel, View ▸ Side Panels and
+  All Panels hide both side panels or every panel and bring back what they hid. Tab and Shift+Tab stay keyboard
+  navigation; the toggles can take them in Help ▸ Keyboard Shortcuts.
 - 2026-10-14: Camera-coverage sweep verifies 30 more models on 40 CC0 files, with file and sensor
   hashes pinned (`docs/raw/coverage.py`: 515 → 545 verified). Eleven candidates excluded after rechecking
   identity, provenance and camera-image agreement. Phone and drone DNG tone differences remain tracked in #1277.

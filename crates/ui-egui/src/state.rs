@@ -20,6 +20,17 @@ pub enum ViewMode {
     People,
 }
 
+/// What Lightroom Classic's panel keys hid (Window ▸ Panels: Tab the side panels, Shift+Tab every
+/// panel, F8 the right one), to bring back the same panels when the key is pressed again. `None`:
+/// nothing remembered for that panel.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct HiddenPanels {
+    pub left: Option<bool>,
+    pub right: Option<RightPanel>,
+    /// The filmstrip and the filter bar.
+    pub bars: Option<(bool, bool)>,
+}
+
 /// The right-hand tool/panel shown next to the tool strip.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -646,6 +657,9 @@ pub struct UiState {
     pub view: ViewMode,
     pub left_panel: bool,
     pub right: RightPanel,
+    /// The panels Tab, Shift+Tab or F8 hid, to show again with the same key.
+    #[serde(skip)]
+    pub hidden_panels: Option<HiddenPanels>,
     /// Widths of the left sidebar and of the right panel in points (dragging their inner edge
     /// resizes them; within [`LEFT_WIDTH`] / [`RIGHT_WIDTH`]).
     pub left_width: f32,
@@ -1280,6 +1294,7 @@ impl Default for UiState {
             right: RightPanel::Edit,
             presets: false,
             preset_thumbs: false,
+            hidden_panels: None,
             filmstrip: true,
             zoom: Zoom::Fit,
             pan: (0.5, 0.5),

@@ -84,6 +84,13 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     ("view.autoAdvance", "Auto Advance", None, "Photo"),
     ("view.filmstrip", "Filmstrip", Some("/"), "View"),
     ("view.leftPanel", "My Photos Panel", Some("Cmd+Shift+L"), "View"),
+    // Lightroom Classic's panel toggles (Window ▸ Panels): F8 the right panels, Side Panels both,
+    // All Panels every panel; run again, each brings back what it hid. Classic puts the last two on
+    // Tab and Shift+Tab, which here stay keyboard navigation (they reach every control and the
+    // handles on the photo); they can be assigned in Help ▸ Keyboard Shortcuts.
+    ("view.rightPanel", "Right Panel", Some("F8"), "View"),
+    ("view.sidePanels", "Side Panels", None, "View"),
+    ("view.allPanels", "All Panels", None, "View"),
     ("view.beforeAfter", "Compare Before and After", Some("Y"), "View"),
     ("view.beforeAfterSplit", "Before/After Split", Some("Shift+Y"), "View"),
     ("view.beforeAfterTopBottom", "Before/After Top/Bottom", Some("Alt+Y"), "View"),
@@ -261,6 +268,47 @@ pub const UI_COMMANDS: &[UiCommand] = &[
     ("photo.tagFromTracklog", "Auto-Tag from Tracklog…", None, "Photo"),
     ("app.exportPrevious", "Export with Previous", Some("Cmd+Alt+Shift+E"), "File"),
 ];
+
+/// Lightroom Classic's panel keys: `view.rightPanel` (F8), `view.sidePanels` (Tab) and
+/// `view.allPanels` (Shift+Tab). When any panel of the key's set is showing, the key hides the
+/// whole set and remembers each one; otherwise it brings them back as they were (a panel nothing
+/// remembered opens). A panel already hidden by another of these keys stays remembered, so F8 and
+/// then Tab, pressed again, show the right panel too. Returns whether the set is now showing.
+pub(crate) fn toggle_panels(ui: &mut crate::state::UiState, id: &str) -> bool {
+    let (left, bars) = (id != "view.rightPanel", id == "view.allPanels");
+    let showing = ui.right != RightPanel::None || (left && ui.left_panel) || (bars && (ui.filmstrip || ui.filter_bar));
+    let mut hidden = ui.hidden_panels.take().unwrap_or_default();
+    if showing {
+        if ui.right != RightPanel::None || hidden.right.is_none() {
+            hidden.right = Some(ui.right);
+        }
+        ui.right = RightPanel::None;
+        if left {
+            if ui.left_panel || hidden.left.is_none() {
+                hidden.left = Some(ui.left_panel);
+            }
+            ui.left_panel = false;
+        }
+        if bars {
+            if ui.filmstrip || ui.filter_bar || hidden.bars.is_none() {
+                hidden.bars = Some((ui.filmstrip, ui.filter_bar));
+            }
+            (ui.filmstrip, ui.filter_bar) = (false, false);
+        }
+    } else {
+        ui.right = hidden.right.take().filter(|r| *r != RightPanel::None).unwrap_or(RightPanel::Edit);
+        if left {
+            ui.left_panel = hidden.left.take().unwrap_or(true);
+        }
+        if bars {
+            (ui.filmstrip, ui.filter_bar) = hidden.bars.take().unwrap_or((true, false));
+        }
+    }
+    if hidden != crate::state::HiddenPanels::default() {
+        ui.hidden_panels = Some(hidden);
+    }
+    !showing
+}
 
 fn panel(app: &mut LightcraftApp, ctx: &egui::Context, p: RightPanel, name: &str) {
     if app.ui.right == p && crate::docking::exposed(app, crate::docking::Panel::Tools) {
@@ -785,6 +833,12 @@ pub fn run_ui_command(app: &mut LightcraftApp, id: &str, p: &Value) -> Option<Re
         "view.leftPanel" => {
             app.ui.left_panel = !app.ui.left_panel;
             Ok(Value::Null)
+        }
+        "view.rightPanel" | "view.sidePanels" | "view.allPanels" => {
+            // Given Tab or Shift+Tab in the keymap, the key doesn't also move the keyboard focus.
+            ctx.memory_mut(|m| m.move_focus(egui::FocusDirection::None));
+            let shown = toggle_panels(&mut app.ui, id);
+            Ok(json!({"shown": shown}))
         }
         "view.beforeAfter" => {
             app.ui.before_after = if app.ui.before_after == BeforeAfter::SideBySide { BeforeAfter::Off } else { BeforeAfter::SideBySide };
