@@ -2253,31 +2253,6 @@ fn just_opened(ui: &egui::Ui, key: &str) -> bool {
     last.and_then(|l| l.checked_add(1)) != Some(pass)
 }
 
-#[cfg(test)]
-mod watermark_position_tests {
-    use super::WM_POSITIONS;
-    use lightcraft_engine::export::Anchor;
-
-    #[test]
-    fn export_dialog_offers_every_rendered_anchor_exactly_once() {
-        let anchors = [
-            Anchor::TopLeft,
-            Anchor::Top,
-            Anchor::TopRight,
-            Anchor::Left,
-            Anchor::Center,
-            Anchor::Right,
-            Anchor::BottomLeft,
-            Anchor::Bottom,
-            Anchor::BottomRight,
-        ];
-        assert_eq!(WM_POSITIONS.len(), anchors.len());
-        for anchor in anchors {
-            assert_eq!(WM_POSITIONS.iter().filter(|(position, _)| *position == anchor).count(), 1);
-        }
-    }
-}
-
 /// How a dialog's confirm button looks: [`ConfirmStyle::Primary`] (the accent's fill) when it
 /// makes or brings in something, plain when it deletes or removes (never the eye-catching
 /// default) or when the dialog only shows something (its Close).
@@ -2309,4 +2284,29 @@ fn only_shows(dlg: &Dialog) -> bool {
             | Dialog::WhatsNew
             | Dialog::ManageEffects { .. }
     )
+}
+
+#[cfg(test)]
+mod watermark_position_tests {
+    use super::WM_POSITIONS;
+    use lightcraft_engine::export::Anchor;
+
+    #[test]
+    fn export_dialog_offers_every_rendered_anchor_exactly_once() {
+        let anchors = [
+            Anchor::TopLeft,
+            Anchor::Top,
+            Anchor::TopRight,
+            Anchor::Left,
+            Anchor::Center,
+            Anchor::Right,
+            Anchor::BottomLeft,
+            Anchor::Bottom,
+            Anchor::BottomRight,
+        ];
+        assert_eq!(WM_POSITIONS.len(), anchors.len());
+        for anchor in anchors {
+            assert_eq!(WM_POSITIONS.iter().filter(|(position, _)| *position == anchor).count(), 1);
+        }
+    }
 }
